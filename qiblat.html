@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Penunjuk Arah Kiblat</title>
+<style>
+  body {
+    margin: 0;
+    font-family: "Poppins", sans-serif;
+    background: radial-gradient(circle at center, #050505, #000);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  h1 {
+    font-size: 1.8em;
+    margin-bottom: 25px;
+    color: #00ffe0;
+    text-shadow: 0 0 15px #00ffe0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  h1 img {
+    width: 40px;
+    height: 40px;
+    filter: drop-shadow(0 0 8px #00ffe0);
+  }
+
+  .compass {
+    position: relative;
+    width: 260px;
+    height: 260px;
+    border: 3px solid rgba(255,255,255,0.1);
+    border-radius: 50%;
+    box-shadow: 0 0 30px rgba(0,255,200,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,0.02);
+  }
+
+  .arrow {
+    position: absolute;
+    width: 0;
+    height: 0;
+    border-left: 15px solid transparent;
+    border-right: 15px solid transparent;
+    border-bottom: 90px solid #00ffcc;
+    filter: drop-shadow(0 0 12px #00ffcc);
+    transform-origin: bottom center;
+    transition: transform 0.2s linear;
+  }
+
+  /* Gambar Ka'bah */
+  .kaaba {
+    position: absolute;
+    top: 15px;
+    width: 45px;
+    height: 45px;
+    transform: translateX(-50%);
+    left: 50%;
+    filter: drop-shadow(0 0 6px #00ffcc);
+  }
+
+  #status {
+    margin-top: 20px;
+    font-size: 14px;
+    text-align: center;
+    color: #ff5555;
+  }
+</style>
+</head>
+<body>
+  <h1><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Kaaba_icon.svg/512px-Kaaba_icon.svg.png" alt="Ka'bah"> Penunjuk Arah Kiblat</h1>
+
+  <div class="compass">
+    <div class="arrow" id="arrow"></div>
+    <img class="kaaba" src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Kaaba_icon.svg/512px-Kaaba_icon.svg.png" alt="Ka'bah">
+  </div>
+
+  <p id="status">Mengambil lokasi & arah perangkat...</p>
+
+  <script>
+    const kaabaLat = 21.4225;
+    const kaabaLon = 39.8262;
+    const status = document.getElementById("status");
+    const arrow = document.getElementById("arrow");
+    let userLat, userLon, qiblaDirection = 0;
+
+    // Hitung arah kiblat
+    function calculateQibla(lat, lon) {
+      const latRad = (Math.PI / 180) * lat;
+      const lonRad = (Math.PI / 180) * lon;
+      const kaabaLatRad = (Math.PI / 180) * kaabaLat;
+      const kaabaLonRad = (Math.PI / 180) * kaabaLon;
+      const lonDiff = kaabaLonRad - lonRad;
+      const y = Math.sin(lonDiff) * Math.cos(kaabaLatRad);
+      const x = Math.cos(latRad) * Math.sin(kaabaLatRad) -
+                Math.sin(latRad) * Math.cos(kaabaLatRad) * Math.cos(lonDiff);
+      const bearing = Math.atan2(y, x);
+      return (bearing * 180 / Math.PI + 360) % 360;
+    }
+
+    // Ambil lokasi user
+    function getLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            userLat = pos.coords.latitude;
+            userLon = pos.coords.longitude;
+            qiblaDirection = calculateQibla(userLat, userLon);
+            status.style.color = "#00ffcc";
+            status.textContent = "Gerakkan HP dan hadapkan panah ke arah Ka'bah.";
+            initCompass();
+          },
+          () => {
+            status.style.color = "#ff5555";
+            status.textContent = "Gagal mengambil lokasi. Aktifkan GPS & izinkan lokasi.";
+          }
+        );
+      } else {
+        status.textContent = "Browser tidak mendukung Geolocation.";
+      }
+    }
+
+    // Sensor arah kompas
+    function initCompass() {
+      if (window.DeviceOrientationEvent) {
+        window.addEventListener("deviceorientationabsolute", handler, true);
+        window.addEventListener("deviceorientation", handler, true);
+      } else {
+        status.textContent = "Sensor kompas tidak didukung di perangkat ini.";
+      }
+    }
+
+    function handler(event) {
+      const alpha = event.alpha;
+      if (alpha != null) {
+        const heading = 360 - alpha; // arah utara
+        const direction = qiblaDirection - heading;
+        arrow.style.transform = `rotate(${direction}deg)`;
+      }
+    }
+
+    getLocation();
+  </script>
+</body>
+</html>
